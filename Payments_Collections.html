@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شاشة التحصيلات - نظام الفواتير</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* التنسيقات العامة والخاصة بالقائمة الجانبية */
+        :root { --primary-color: #0d6efd; --sidebar-bg: #1e293b; }
+        .sidebar { width: 250px; height: 100vh; background-color: var(--sidebar-bg); color: #f1f5f9; position: fixed; padding-top: 20px; }
+        .main-content { margin-right: 250px; padding: 30px; }
+        .sidebar a { color: #f1f5f9; padding: 10px 15px; text-decoration: none; display: block; border-radius: 5px; margin-bottom: 5px; }
+        .sidebar a:hover, .sidebar .active { background-color: #334155; color: white; }
+        
+        /* تنسيقات خاصة بشاشة التحصيلات */
+        .form-control.autocomplete-input {
+            width: 100%; display: inline-block; padding-right: 25px; 
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23333' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: left 0.75rem center; background-size: 16px 12px;
+        }
+        .collection-summary { background-color: #f8f9fa; border-radius: 8px; padding: 15px; }
+        .payment-table th, .payment-table td { text-align: center; vertical-align: middle; }
+        .payment-table th { background-color: #e9ecef; }
+        .total-row { font-weight: bold; background-color: #fff3cd; }
+        .paid-amount { background-color: #d4edda; font-weight: bold; }
+        .balance-amount { background-color: #f8d7da; font-weight: bold; }
+
+        /* تنسيق الطباعة لسند القبض */
+        @media print {
+            body { 
+                font-size: 10pt; 
+                margin: 0; 
+            }
+            .sidebar, .main-content > header, .card:not(#receipt-card), .no-print {
+                display: none !important;
+            }
+            .main-content {
+                margin-right: 0 !important;
+                padding: 10mm !important;
+            }
+            #receipt-card {
+                display: block !important;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 15mm;
+                box-shadow: none !important;
+                border: none !important;
+                background: white;
+            }
+            .receipt-header { border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 10px; }
+            .receipt-details { margin-bottom: 10px; }
+            .receipt-details div { margin-bottom: 5px; }
+            .receipt-table th, .receipt-table td { border: 1px solid #000; padding: 3px; text-align: right; }
+            .receipt-table th { background-color: #f0f0f0; }
+            .receipt-footer { margin-top: 30px; border-top: 1px dashed #ccc; padding-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar shadow">
+        <h4 class="text-center mb-4">⚡ نظام فواتير الكهرباء</h4>
+        <nav class="nav flex-column">
+            <a href="Dashboard.html"><i class="bi bi-speedometer2"></i> لوحة التحكم</a>
+            <a href="Customers_Accounts.html"><i class="bi bi-people"></i> كشف حساب العملاء</a>
+            <a href="Billing_Entry.html"><i class="bi bi-receipt"></i> الفوترة والقراءات</a>
+            <a href="Payments_Collections.html" class="active"><i class="bi bi-wallet2"></i> التحصيلات</a>
+            <a href="#"><i class="bi bi-file-earmark-bar-graph"></i> التقارير المحاسبية</a>
+            <a href="#"><i class="bi bi-gear"></i> الإعدادات</a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="mb-4 pb-2 border-bottom">
+            <h1 class="h3"><i class="bi bi-wallet2"></i> شاشة التحصيلات وسندات القبض</h1>
+        </header>
+
+        <div class="card p-4 shadow-sm mb-4">
+            <h5 class="card-title mb-3"><i class="bi bi-input-cursor-text"></i> إدخال سند قبض جديد</h5>
+            <div class="row g-3 align-items-end">
+                
+                <div class="col-md-5">
+                    <label for="customerSearch" class="form-label fw-bold">اختر العميل:</label>
+                    <input class="form-control autocomplete-input" list="customerOptions" id="customerSearch" placeholder="ابحث بالاسم أو رقم الحساب" onchange="loadCustomerInvoices()">
+                    <datalist id="customerOptions">
+                        <option value="أحمد محمد سعيد (1001)"></option>
+                        <option value="علي حسين العامري (1002)"></option>
+                        <option value="فاطمة خالد الهاشمي (1003)"></option>
+                    </datalist>
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="receiptDate" class="form-label fw-bold">تاريخ القبض:</label>
+                    <input type="date" class="form-control" id="receiptDate" value="2025-11-08">
+                </div>
+
+                <div class="col-md-4">
+                    <label for="paymentMethod" class="form-label fw-bold">طريقة الدفع:</label>
+                    <select class="form-select" id="paymentMethod">
+                        <option value="cash">نقداً</option>
+                        <option value="bank">تحويل بنكي</option>
+                        <option value="cheque">شيك</option>
+                    </select>
+                </div>
+                
+                <div class="col-12">
+                    <label for="notes" class="form-label">ملاحظات (اختياري):</label>
+                    <textarea class="form-control" id="notes" rows="1" placeholder="لإضافة أي ملاحظات على سند القبض..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-4 shadow-sm mb-4" id="invoicesSection" style="display: none;">
+            <h5 class="card-title mb-3"><i class="bi bi-file-earmark-spreadsheet"></i> الفواتير المستحقة للعميل</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered payment-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">#</th>
+                            <th>رقم الفاتورة</th>
+                            <th>تاريخ الاستحقاق</th>
+                            <th>المبلغ المستحق (ريال)</th>
+                            <th>المبلغ المدفوع (ريال)</th>
+                            <th>المتبقي (ريال)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoicesBody">
+                        </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="3" class="text-start">إجمالي المبلغ المستحق:</td>
+                            <td id="totalDue">0.00</td>
+                            <td id="totalPaid">0.00</td>
+                            <td id="totalRemaining">0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card p-4 shadow-sm mb-4" id="summarySection" style="display: none;">
+             <h5 class="card-title mb-3"><i class="bi bi-calculator"></i> ملخص الدفع</h5>
+             <div class="row g-3 collection-summary">
+                <div class="col-md-4">
+                    <label for="amountToPay" class="form-label fw-bold">المبلغ المراد دفعه الآن:</label>
+                    <input type="number" class="form-control form-control-lg text-danger" id="amountToPay" value="0.00" oninput="distributePayment()">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">المبلغ الموزع على الفواتير:</label>
+                    <input type="text" class="form-control form-control-lg paid-amount" id="distributedAmount" value="0.00" readonly>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">الرصيد المتبقي للعميل (أو الزيادة):</label>
+                    <input type="text" class="form-control form-control-lg balance-amount" id="remainingBalance" value="0.00" readonly>
+                </div>
+             </div>
+             <div class="text-center mt-4">
+                 <button class="btn btn-primary btn-lg me-3" onclick="saveCollection()"><i class="bi bi-save"></i> حفظ وتسجيل القبض</button>
+                 <button class="btn btn-success btn-lg" onclick="printReceipt()" id="printBtn" disabled><i class="bi bi-printer"></i> طباعة سند القبض</button>
+             </div>
+        </div>
+
+        <div class="card p-4 shadow-sm d-none" id="receipt-card">
+            <div class="receipt-header">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h5 style="margin: 0;">سند قبض (Receipt Voucher)</h5>
+                    <div style="font-size: 8pt; text-align: left;">
+                        <p style="margin: 0;">الشركة اليمنية للطاقة</p>
+                        <p style="margin: 0;">صنعاء، شارع الزبيري</p>
+                    </div>
+                </div>
+            </div>
+            <div class="receipt-details">
+                <div style="display: flex; justify-content: space-between;">
+                    <div style="width: 48%;"><strong>رقم السند:</strong> <span id="recNo">REC-2025/1005</span></div>
+                    <div style="width: 48%;"><strong>تاريخ السند:</strong> <span id="recDate">2025/11/08</span></div>
+                </div>
+                 <div style="display: flex; justify-content: space-between;">
+                    <div style="width: 48%;"><strong>تم القبض من:</strong> <span id="recCustomer">أحمد محمد سعيد (1001)</span></div>
+                    <div style="width: 48%;"><strong>المبلغ الإجمالي:</strong> <span id="recAmount">15,000.00</span> ريال</div>
+                </div>
+                <div style="margin-top: 10px;"><strong>مقابل:</strong> تسديد جزء من الفواتير المستحقة على العميل</div>
+                <div style="margin-top: 5px;"><strong>طريقة الدفع:</strong> <span id="recMethod">نقداً</span></div>
+            </div>
+
+            <h6>تفاصيل المبالغ الموزعة</h6>
+            <table class="receipt-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">رقم الفاتورة</th>
+                        <th style="width: 25%;">المستحق أصلاً</th>
+                        <th style="width: 25%;">المبلغ المدفوع في هذه العملية</th>
+                        <th style="width: 30%;">المتبقي بعد الدفع</th>
+                    </tr>
+                </thead>
+                <tbody id="receiptInvoicesBody">
+                    <tr><td>INV-2025/001</td><td>10,000.00</td><td>10,000.00</td><td>0.00</td></tr>
+                    <tr><td>INV-2025/002</td><td>5,000.00</td><td>5,000.00</td><td>10,000.00</td></tr>
+                </tbody>
+            </table>
+            
+            <div class="receipt-footer">
+                <div style="display: flex; justify-content: space-between; font-size: 8pt;">
+                    <div>**المستلم:** .....................................................</div>
+                    <div>**التوقيع:** ......................................................</div>
+                </div>
+                <p style="text-align: center; margin-top: 15px; font-style: italic; font-size: 7pt;">هذا السند صالح بدون توقيع عند اعتماده إلكترونياً</p>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // بيانات الفواتير المستحقة الوهمية للعملاء
+        const CUSTOMER_INVOICES = {
+            "أحمد محمد سعيد (1001)": [
+                { id: 1, invoiceNo: "INV-2025/001", dueDate: "2025-01-20", dueAmount: 10000.00, paid: 0, remaining: 10000.00 },
+                { id: 2, invoiceNo: "INV-2025/002", dueDate: "2025-02-20", dueAmount: 15000.00, paid: 0, remaining: 15000.00 },
+                { id: 3, invoiceNo: "INV-2025/003", dueDate: "2025-03-20", dueAmount: 8000.00, paid: 0, remaining: 8000.00 }
+            ],
+            "علي حسين العامري (1002)": [
+                { id: 4, invoiceNo: "INV-2025/010", dueDate: "2025-04-20", dueAmount: 25000.00, paid: 0, remaining: 25000.00 }
+            ],
+            // يمكن إضافة المزيد من العملاء والفواتير هنا
+        };
+        
+        let currentInvoices = []; // لحفظ الفواتير الحالية للعميل المختار
+
+        // 1. جلب الفواتير عند اختيار العميل
+        function loadCustomerInvoices() {
+            const customerName = document.getElementById('customerSearch').value;
+            const invoicesBody = document.getElementById('invoicesBody');
+            const invoicesSection = document.getElementById('invoicesSection');
+            const summarySection = document.getElementById('summarySection');
+            
+            // إعادة ضبط الحقول والأقسام
+            invoicesBody.innerHTML = '';
+            document.getElementById('amountToPay').value = '0.00';
+            document.getElementById('distributedAmount').value = '0.00';
+            document.getElementById('remainingBalance').value = '0.00';
+            document.getElementById('printBtn').disabled = true;
+
+            currentInvoices = CUSTOMER_INVOICES[customerName] || [];
+            
+            if (currentInvoices.length > 0) {
+                invoicesSection.style.display = 'block';
+                summarySection.style.display = 'block';
+
+                currentInvoices.forEach((inv, index) => {
+                    inv.paid = 0; // إعادة تعيين قيمة الدفع إلى صفر عند التحميل
+                    inv.remaining = inv.dueAmount;
+                    const row = invoicesBody.insertRow();
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${inv.invoiceNo}</td>
+                        <td>${inv.dueDate}</td>
+                        <td class="text-danger">${inv.dueAmount.toFixed(2)}</td>
+                        <td class="text-success" data-paid-id="${inv.id}">${inv.paid.toFixed(2)}</td>
+                        <td class="text-primary" data-remaining-id="${inv.id}">${inv.remaining.toFixed(2)}</td>
+                    `;
+                });
+                updateTotals(); // تحديث المجاميع الأولية
+            } else {
+                invoicesSection.style.display = 'none';
+                summarySection.style.display = 'none';
+                if (customerName) {
+                     alert(`لا توجد فواتير مستحقة للعميل ${customerName} حالياً.`);
+                }
+            }
+        }
+        
+        // 2. تحديث المجاميع
+        function updateTotals() {
+            let totalDue = 0;
+            let totalPaid = 0;
+            let totalRemaining = 0;
+
+            currentInvoices.forEach(inv => {
+                totalDue += inv.dueAmount;
+                totalPaid += inv.paid;
+                totalRemaining += inv.remaining;
+            });
+
+            document.getElementById('totalDue').textContent = totalDue.toFixed(2);
+            document.getElementById('totalPaid').textContent = totalPaid.toFixed(2);
+            document.getElementById('totalRemaining').textContent = totalRemaining.toFixed(2);
+            
+            // تحديث ملخص الدفع
+            const amountToPay = parseFloat(document.getElementById('amountToPay').value) || 0;
+            const remainingBalance = amountToPay - totalPaid;
+            
+            document.getElementById('distributedAmount').value = totalPaid.toFixed(2);
+            document.getElementById('remainingBalance').value = remainingBalance.toFixed(2);
+        }
+        
+        // 3. توزيع مبلغ الدفع على الفواتير المستحقة
+        function distributePayment() {
+            let amountToDistribute = parseFloat(document.getElementById('amountToPay').value) || 0;
+            
+            // أولاً: إعادة تعيين Paid و Remaining
+            currentInvoices.forEach(inv => {
+                inv.paid = 0;
+                inv.remaining = inv.dueAmount;
+            });
+
+            // ثانياً: التوزيع
+            // يجب أن يتم التوزيع حسب ترتيب الاستحقاق (الأقدم أولاً)، لكن هنا يتم ترتيبها حسب ظهورها في المصفوفة (حسب id/ترتيب الإدخال)
+            currentInvoices.forEach(inv => {
+                if (amountToDistribute > 0) {
+                    const amountNeeded = inv.remaining;
+                    const paymentApplied = Math.min(amountToDistribute, amountNeeded);
+                    
+                    inv.paid = paymentApplied;
+                    inv.remaining = amountNeeded - paymentApplied;
+                    amountToDistribute -= paymentApplied;
+                }
+            });
+
+            // ثالثاً: تحديث الواجهة (الجدول والمجاميع)
+            currentInvoices.forEach(inv => {
+                document.querySelector(`[data-paid-id="${inv.id}"]`).textContent = inv.paid.toFixed(2);
+                document.querySelector(`[data-remaining-id="${inv.id}"]`).textContent = inv.remaining.toFixed(2);
+            });
+            
+            updateTotals(); // تحديث المجاميع النهائية وملخص الدفع
+        }
+        
+        // 4. حفظ وتسجيل عملية التحصيل
+        function saveCollection() {
+            const customerName = document.getElementById('customerSearch').value;
+            const amount = parseFloat(document.getElementById('amountToPay').value) || 0;
+            const paidTotal = parseFloat(document.getElementById('distributedAmount').value) || 0;
+
+            if (!customerName) {
+                alert("الرجاء اختيار العميل أولاً.");
+                return;
+            }
+            if (amount <= 0) {
+                alert("الرجاء إدخال مبلغ دفع صالح.");
+                return;
+            }
+            
+            // هنا يتم إرسال البيانات إلى الخادم لحفظها
+            console.log("Saving Collection for:", customerName);
+            console.log("Invoices Paid:", currentInvoices.filter(inv => inv.paid > 0));
+
+            alert(`تم تسجيل سند قبض بقيمة ${amount.toFixed(2)} ريال بنجاح للعميل: ${customerName}.\nرقم السند: REC-2025/1005 (وهمي)`);
+            
+            // تفعيل زر الطباعة
+            document.getElementById('printBtn').disabled = false;
+        }
+
+        // 5. طباعة سند القبض
+        function printReceipt() {
+            const customerName = document.getElementById('customerSearch').value;
+            const receiptDate = document.getElementById('receiptDate').value;
+            const paymentMethod = document.getElementById('paymentMethod').options[document.getElementById('paymentMethod').selectedIndex].text;
+            const amount = parseFloat(document.getElementById('amountToPay').value) || 0;
+
+            if (document.getElementById('printBtn').disabled) {
+                alert("يجب حفظ وتسجيل عملية القبض أولاً.");
+                return;
+            }
+            
+            // ملء بيانات سند القبض في الواجهة المخفية
+            document.getElementById('recNo').textContent = "REC-2025/1005"; // رقم وهمي
+            document.getElementById('recDate').textContent = receiptDate;
+            document.getElementById('recCustomer').textContent = customerName;
+            document.getElementById('recAmount').textContent = amount.toFixed(2);
+            document.getElementById('recMethod').textContent = paymentMethod;
+
+            const receiptInvoicesBody = document.getElementById('receiptInvoicesBody');
+            receiptInvoicesBody.innerHTML = '';
+            
+            // إضافة تفاصيل الفواتير التي تم الدفع لها
+            currentInvoices.filter(inv => inv.paid > 0).forEach(inv => {
+                const row = receiptInvoicesBody.insertRow();
+                row.innerHTML = `
+                    <td>${inv.invoiceNo}</td>
+                    <td>${inv.dueAmount.toFixed(2)}</td>
+                    <td>${inv.paid.toFixed(2)}</td>
+                    <td>${inv.remaining.toFixed(2)}</td>
+                `;
+            });
+
+            // تشغيل وظيفة الطباعة
+            window.print();
+        }
+
+        // إعداد التاريخ الافتراضي عند التحميل
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('receiptDate').value = today;
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

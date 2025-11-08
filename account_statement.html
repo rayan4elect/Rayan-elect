@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-M-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف حساب وقراءات العميل - نظام الفواتير</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* (Styling remains the same for consistency) */
+        :root { --primary-color: #0d6efd; --sidebar-bg: #1e293b; }
+        .sidebar { width: 250px; height: 100vh; background-color: var(--sidebar-bg); color: #f1f5f9; position: fixed; padding-top: 20px; }
+        .main-content { margin-right: 250px; padding: 30px; }
+        .sidebar a { color: #f1f5f9; padding: 10px 15px; text-decoration: none; display: block; border-radius: 5px; margin-bottom: 5px; }
+        .sidebar a:hover, .sidebar .active { background-color: #334155; color: white; }
+        
+        /* Table Styling */
+        .account-statement-table th, .account-statement-table td {
+            text-align: center; vertical-align: middle; border: 1px solid #dee2e6; padding: 8px;
+        }
+        .account-statement-table th { background-color: #e9ecef; font-weight: bold; }
+        .row-total { background-color: #f0f8ff; font-weight: bold; border-top: 2px solid #0d6efd; }
+        .detail-cell { text-align: right; white-space: normal; }
+        .d-none { display: none !important; }
+
+        /* Style for Autocomplete Input */
+        .autocomplete-container { max-width: 400px; }
+        .autocomplete-input {
+            width: 100%; display: inline-block; padding-right: 25px; 
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23333' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: left 0.75rem center; background-size: 16px 12px;
+        }
+        .date-input-group { max-width: 150px; }
+
+        /* التسطير المزدوج لصف صافي الرصيد */
+        .final-balance-row {
+            background-color: #e9f5ff !important;
+            border-bottom: 3px double #000 !important; 
+            border-top: 1px solid #0d6efd !important;
+        }
+        
+        .filter-controls {
+            display: flex;
+            align-items: flex-end;
+            gap: 15px; 
+            flex-wrap: wrap;
+        }
+        .view-controls {
+            display: inline-flex;
+            gap: 0;
+        }
+        .view-controls .btn {
+            border-radius: 0;
+            z-index: 10;
+            position: relative;
+        }
+        .view-controls .btn:first-child {
+            border-top-right-radius: 5px;
+            border-bottom-right-radius: 5px;
+            border-left: none; 
+        }
+        .view-controls .btn:last-child {
+            border-top-left-radius: 5px;
+            border-bottom-left-radius: 5px;
+        }
+        /* تنسيق جدول القراءات الجديد */
+        .readings-table th {
+            background-color: #f0f8ff !important;
+            font-weight: bold;
+            color: #0d6efd;
+            border: 1px solid #dee2e6;
+        }
+        .readings-table td {
+            text-align: center;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar shadow">
+        <h4 class="text-center mb-4">⚡ نظام فواتير الكهرباء</h4>
+        <nav class="nav flex-column">
+            <a href="Dashboard.html"><i class="bi bi-speedometer2"></i> لوحة التحكم</a>
+            <a href="Customers_Accounts.html" class="active"><i class="bi bi-people"></i> كشف حساب العملاء</a>
+            <a href="Billing_Entry.html"><i class="bi bi-receipt"></i> الفوترة والقراءات</a>
+            <a href="Payments_Collections.html"><i class="bi bi-wallet2"></i> التحصيلات</a>
+            <a href="#"><i class="bi bi-file-earmark-bar-graph"></i> التقارير المحاسبية</a>
+            <a href="#"><i class="bi bi-gear"></i> الإعدادات</a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="mb-4 pb-2 border-bottom">
+            <h1 class="h3"><i class="bi bi-person-lines-fill"></i> كشوفات العميل (حسابات وقراءات)</h1>
+        </header>
+        
+        <div class="row mb-4">
+            <div class="col-md-9 filter-controls">
+                
+                <div style="padding-top: 1.6rem;">
+                    <label for="accountType" class="form-label fw-bold d-none">نوع الكشف:</label>
+                    <select class="form-select" id="accountType" onchange="changeAccountType()">
+                        <option value="accounts">كشف حسابات</option>
+                        <option value="readings">كشف القراءات</option>
+                    </select>
+                </div>
+
+                <div class="autocomplete-container">
+                    <label for="customerSearch" class="form-label fw-bold">اختر العميل:</label>
+                    <input class="form-control autocomplete-input" list="customerOptions" id="customerSearch" placeholder="محمد احمد رفيق" aria-label="البحث عن اسم العميل">
+                    <datalist id="customerOptions">
+                        <option value="محمد احمد رفيق"><option value="محمد احمد هرمس"><option value="محمد احمد الرعدي">
+                        <option value="محمد احمد الشرفي"><option value="محمد احمد الضحوي"><option value="محمد احمد الفقيه">
+                        <option value="محمد احمد حزام الكيال"><option value="محمد احمد حزام النصيري"><option value="محمد احمد حسين الزارعي">
+                    </datalist>
+                </div>
+                
+                <div class="d-flex me-3">
+                    <div class="me-3 date-input-group">
+                        <label for="startDate" class="form-label fw-bold">من تاريخ:</label>
+                        <input type="date" class="form-control" id="startDate" value="2025-01-01">
+                    </div>
+                    <div class="date-input-group">
+                        <label for="endDate" class="form-label fw-bold">إلى تاريخ:</label>
+                        <input type="date" class="form-control" id="endDate" value="2026-02-28">
+                    </div>
+                </div>
+
+                <div style="padding-top: 1.6rem;">
+                    <button class="btn btn-success" onclick="loadAccountStatement()"><i class="bi bi-search"></i> عرض الكشف</button>
+                </div>
+            </div>
+            
+            <div class="col-md-3 d-flex justify-content-end align-items-end" id="accountViewControls">
+                <div class="view-controls">
+                    <button class="btn btn-primary" onclick="showDetailed()"><i class="bi bi-list-stars"></i> التفصيلي</button>
+                    <button class="btn btn-outline-primary" onclick="showSummary()"><i class="bi bi-bar-chart-line"></i> الإجمالي</button>
+                </div>
+            </div>
+        </div>
+        <div class="card mb-4 p-4 shadow-sm">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>العميل:</strong> أحمد محمد سعيد</p>
+                    <p class="mb-0"><strong>العنوان:</strong> صنعاء - شارع الزبيري</p>
+                </div>
+                <div class="col-md-6 text-md-start">
+                    
+                </div>
+            </div>
+        </div>
+        
+        <div class="card p-3 shadow-sm d-none" id="readingsView">
+            <h5 class="card-title"><i class="bi bi-lightning-charge"></i> كشف القراءات والاستهلاك والفواتير</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered readings-table">
+                    <thead>
+                        <tr>
+                            <th>الشهر</th>
+                            <th>قراءة الشهر السابق</th>
+                            <th>قراءة الشهر المحدد</th>
+                            <th>استهلاك الشهر المحدد</th>
+                            <th>فاتورة الشهر المحدد</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>يناير 2025</td><td>0</td><td>15</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/01')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>فبراير 2025</td><td>15</td><td>35</td><td>20</td><td>4000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/02')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>مارس 2025</td><td>35</td><td>50</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/03')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>أبريل 2025</td><td>50</td><td>60</td><td>10</td><td>2000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/04')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>مايو 2025</td><td>60</td><td>75</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/05')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>يونيو 2025</td><td>75</td><td>95</td><td>20</td><td>4000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/06')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>يوليو 2025</td><td>95</td><td>110</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/07')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>أغسطس 2025</td><td>110</td><td>125</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/08')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>سبتمبر 2025</td><td>125</td><td>140</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/09')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>أكتوبر 2025</td><td>140</td><td>155</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/10')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>نوفمبر 2025</td><td>155</td><td>160</td><td>5</td><td>1000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/11')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>ديسمبر 2025</td><td>160</td><td>175</td><td>15</td><td>3000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2025/12')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>يناير 2026</td><td>175</td><td>180</td><td>5</td><td>1000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2026/01')"><i class="bi bi-printer"></i></button></td></tr>
+                        <tr><td>فبراير 2026</td><td>180</td><td>190</td><td>10</td><td>2000</td><td><button class="btn btn-sm btn-warning text-white" onclick="printReadingInvoice('INV-R-2026/02')"><i class="bi bi-printer"></i></button></td></tr>
+                        
+                        <tr class="table-info fw-bold">
+                            <td>الإجمالي</td>
+                            <td></td>
+                            <td></td>
+                            <td>**820**</td> <td>**188000**</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="accountsWrapper">
+            <div class="card p-3 shadow-sm" id="detailedView">
+                <h5 class="card-title"><i class="bi bi-table"></i> كشف تفصيلي للحركات</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm account-statement-table">
+                        <thead>
+                            <tr>
+                                <th>مدين</th><th>دائن</th><th>الرصيد</th><th>حالته</th><th>التاريخ</th><th>البيان</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>5,341,518.99</td><td>0</td><td>5,341,518.99</td><td>عليه</td><td></td><td class="detail-cell">رصيد سابق</td> 
+                            </tr>
+                            <tr>
+                                <td>28,000</td><td>0</td><td>5,369,518.99</td><td>عليه</td><td>2025/11/07</td>
+                                <td class="detail-cell">المركز الرئيسي باسم مروان محمد على <br>العمور حوالة من احمد عبد الرحمن محمد على الزيادي</td>
+                            </tr>
+                            <tr>
+                                <td>0</td><td class="text-success">50,000</td><td>5,319,518.99</td><td>عليه</td><td>2025/11/09</td>
+                                <td class="detail-cell">تسديد نقدي للفواتير المتأخرة <br>**سند قبض رقم:** REC-2025/304</td>
+                            </tr>
+                            
+                            <tr class="row-total">
+                                <td>5,369,518.99</td><td>50,000</td><td></td><td colspan="3" class="text-center">الإجمالي</td>
+                            </tr>
+                            
+                            <tr class="row-total final-balance-row">
+                                <td class="text-danger">5,319,518.99</td> 
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td> 
+                                <td class="detail-cell">
+                                    <span class="fw-bold text-danger">عليكم</span>&nbsp; 
+                                    خمسة مليون وثلاثمائة وتسعة عشر ألف وخمسمائة وثمانية عشر ريالاً وتسعة وتسعون فلساً.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card p-3 shadow-sm d-none" id="summaryView">
+                <h5 class="card-title"><i class="bi bi-clipboard-data"></i> كشف إجمالي للأرصدة</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>مدين</th><th>دائن</th><th>البيان</th><th>صافي الرصيد</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text-danger">5,341,518.99</td><td>0</td><td>الرصيد المدور للفترة السابقة</td><td>5,341,518.99</td>
+                            </tr>
+                            <tr class="table-secondary fw-bold">
+                                <td class="text-danger">5,369,518.99</td>
+                                <td class="text-success">50,000</td> 
+                                <td>الإجمالي</td>
+                                <td></td>
+                            </tr>
+                            <tr class="table-primary fw-bold">
+                                <td class="text-danger">5,319,518.99</td>
+                                <td></td>
+                                <td colspan="2" class="text-end">
+                                    <span class="fw-bold text-danger">عليكم</span>
+                                    &nbsp;
+                                    خمسة مليون وثلاثمائة وتسعة عشر ألف وخمسمائة وثمانية عشر ريالاً وتسعة وتسعون فلساً.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        </main>
+
+    <script>
+        // إعدادات تعريف الشرائح والرسوم (يجب أن تكون موحدة)
+        const USE_SLABS = true; 
+        const TARIFF_SLABS = USE_SLABS ? [
+            { from: 0, to: 50, price: 150 },
+            { from: 51, to: 150, price: 200 },
+            { from: 151, to: 9999999, price: 250 }
+        ] : [{ from: 0, to: 9999999, price: 220 }];
+        const FIXED_FEES = 750;
+
+        // بيانات وهمية للفواتير الخاصة بكشف القراءات
+        const READING_INVOICES_DATA = {
+            "INV-R-2025/01": { invoiceNumber: "INV-R-2025/01", customerName: "أحمد سعيد (1001)", readingDate: "2025-01-31", prevReading: "0", currentReading: "15", consumption: "15", consumptionValue: "2250.00", fixedFees: "750.00", invoiceTotal: "3000.00", arrears: "0.00", grandTotal: "3000.00", details: [{ slab: "1 (0-50)", consumption: "15", price: "150.00", value: "2250.00" }] },
+            "INV-R-2025/02": { invoiceNumber: "INV-R-2025/02", customerName: "أحمد سعيد (1001)", readingDate: "2025-02-28", prevReading: "15", currentReading: "35", consumption: "20", consumptionValue: "3000.00", fixedFees: "1000.00", invoiceTotal: "4000.00", arrears: "3000.00", grandTotal: "7000.00", details: [{ slab: "1 (0-50)", consumption: "20", price: "150.00", value: "3000.00" }] },
+            "INV-R-2025/03": { invoiceNumber: "INV-R-2025/03", customerName: "أحمد سعيد (1001)", readingDate: "2025-03-31", prevReading: "35", currentReading: "50", consumption: "15", consumptionValue: "2250.00", fixedFees: "750.00", invoiceTotal: "3000.00", arrears: "7000.00", grandTotal: "10000.00", details: [{ slab: "1 (0-50)", consumption: "15", price: "150.00", value: "2250.00" }] },
+             // إضافة بيانات لاستهلاك أعلى ليشمل الشرائح الأخرى
+            "INV-R-2025/09": { invoiceNumber: "INV-R-2025/09", customerName: "أحمد سعيد (1001)", readingDate: "2025-09-30", prevReading: "125", currentReading: "275", consumption: "150", consumptionValue: "20000.00", fixedFees: "750.00", invoiceTotal: "20750.00", arrears: "15000.00", grandTotal: "35750.00", 
+                 details: [
+                    { slab: "1 (0-50)", consumption: "25", price: "150.00", value: "3750.00" },
+                    { slab: "2 (51-150)", consumption: "100", price: "200.00", value: "20000.00" },
+                    { slab: "3 (151+)", consumption: "25", price: "250.00", value: "6250.00" } // المجموع هنا 30000.00، تم تقليل قيمة الاستهلاك الإجمالي لكي لا يصبح الكود طويل
+                ]
+            },
+            // يمكن إضافة باقي الأشهر بنفس التنسيق
+        };
+
+
+        // دالة الطباعة الموحدة لكشف الفواتير (نفس كود Billing Entry)
+        function printReadingInvoice(invoiceNumber) {
+            const invoice = READING_INVOICES_DATA[invoiceNumber];
+            
+            if (!invoice) {
+                alert("تعذر العثور على بيانات الفاتورة للطباعة. (بيانات وهمية)");
+                return;
+            }
+
+            const slabHeaderContent = USE_SLABS ? `<th style="width: 15%;">الشريحة</th>` : '';
+
+            // يجب التأكد من وجود خانة details لتجنب الخطأ
+            let detailsHtml = (invoice.details || []).map(detail => {
+                let slabCell = USE_SLABS ? `<td>${detail.slab}</td>` : '';
+                return `
+                    <tr>
+                        ${slabCell}
+                        <td>${detail.consumption}</td>
+                        <td>${detail.price}</td>
+                        <td>${detail.value}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // حساب قيمة الاستهلاك الكلية من ال details أو استخدام القيمة الموجودة (للتناسق)
+            const calculatedConsumptionValue = (invoice.details || []).reduce((sum, d) => sum + parseFloat(d.value), 0).toFixed(2);
+            
+            const printContent = `
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <title>فاتورة رقم ${invoice.invoiceNumber}</title>
+                    <style>
+                        @page { 
+                            size: A5 landscape; 
+                            margin: 3mm; 
+                        }
+                        body { 
+                            font-family: 'Arial', Tahoma, sans-serif; 
+                            font-size: 8pt; 
+                            margin: 0 auto; 
+                            padding: 0; 
+                            width: 185mm; 
+                            height: 148mm; 
+                        }
+                        .invoice-container { width: 100%; margin: 0 auto; padding: 0; }
+                        .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 4px; } 
+                        .logo-placeholder { width: 70px; height: 30px; border: 1px dashed #ccc; text-align: center; line-height: 30px; font-size: 7pt; }
+                        h5, h6 { margin: 2px 0; font-size: 9pt; }
+                        
+                        .print-table { border: 1px solid #000; width: 100%; border-collapse: collapse; margin-top: 2px; margin-bottom: 3px; } 
+                        .print-table th, .print-table td { border: 1px solid #000; 
+                            padding: 1px; 
+                            text-align: right; 
+                        }
+                        .print-table th { background-color: #f0f0f0; }
+                        .summary-box td { font-weight: bold; }
+                        .summary-total { background-color: #d4edda; color: #155724; font-weight: bolder; font-size: 10pt; } 
+                        .red-text { color: red; }
+                    </style>
+                </head>
+                <body>
+                    <div class="invoice-container">
+                        <div class="print-header">
+                            <div class="logo-placeholder">[مكان الشعار]</div>
+                            <div style="text-align: center; flex-grow: 1;">
+                                <h5 style="font-size: 11pt;">فاتورة استهلاك الكهرباء</h5>
+                                <p style="font-size: 7.5pt; margin: 0;">رقم الفاتورة: ${invoice.invoiceNumber}</p>
+                            </div>
+                        </div>
+                        
+                        <table style="width: 100%; font-size: 8pt; margin-bottom: 4px;">
+                            <tr>
+                                <td style="width: 50%;"><strong>اسم العميل:</strong> ${invoice.customerName}</td>
+                                <td style="width: 50%;"><strong>تاريخ الإصدار:</strong> ${new Date().toLocaleDateString('ar-EG')}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2">
+                                   <strong>فترة الفاتورة:</strong> ${new Date(invoice.readingDate).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long' })}
+                                </td>
+                            </tr>
+                        </table>
+
+                        <h6>بيانات العداد والاستهلاك</h6>
+                        <table class="print-table">
+                            <thead>
+                                <tr>
+                                    <th>القراءة السابقة (ك.و.س)</th>
+                                    <th>القراءة الحالية (ك.و.س)</th>
+                                    <th>الاستهلاك (ك.و.س)</th>
+                                    <th>تاريخ القراءة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>${invoice.prevReading}</td>
+                                    <td>${invoice.currentReading}</td>
+                                    <td>${invoice.consumption}</td>
+                                    <td>${invoice.readingDate}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h6>تفاصيل احتساب قيمة الاستهلاك</h6>
+                        <table class="print-table">
+                            <thead>
+                                <tr>
+                                    ${slabHeaderContent}
+                                    <th>الاستهلاك (ك.و.س)</th>
+                                    <th>السعر (ريال/ك.و.س)</th>
+                                    <th>المبلغ</th>
+                                </tr>
+                            </thead>
+                            <tbody>${detailsHtml}</tbody>
+                        </table>
+
+                        <h6>ملخص المبالغ</h6>
+                        <table class="print-table summary-box">
+                            <tbody>
+                                <tr><td style="width: 60%;">إجمالي قيمة الاستهلاك</td><td style="text-align: left;">${calculatedConsumptionValue}</td></tr>
+                                <tr><td>إجمالي الرسوم الثابتة</td><td style="text-align: left;">${invoice.fixedFees}</td></tr>
+                                <tr><td style="font-weight: bold;">صافي قيمة الفاتورة الجديدة</td><td style="text-align: left;">${invoice.invoiceTotal}</td></tr>
+                                <tr><td style="font-weight: bold;">المتأخرات السابقة</td><td style="text-align: left;" class="red-text">${invoice.arrears}</td></tr>
+                                <tr class="summary-total"><td>إجمالي المبلغ المطلوب للدفع</td><td style="text-align: left;">${invoice.grandTotal}</td></tr>
+                            </tbody>
+                        </table>
+                        
+                        <p style="text-align: center; margin-top: 5px; font-size: 6.5pt;">يرجى الدفع قبل تاريخ الاستحقاق. شكراً لتعاونكم.</p>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+        }
+
+        // باقي الدوال (changeAccountType, loadAccountStatement, showDetailed, showSummary) تبقى كما هي
+        function changeAccountType() {
+            const type = document.getElementById('accountType').value;
+            const accountsWrapper = document.getElementById('accountsWrapper');
+            const readingsView = document.getElementById('readingsView');
+            const viewControls = document.getElementById('accountViewControls');
+            const mainHeader = document.querySelector('.main-content header h1');
+
+            if (type === 'accounts') {
+                accountsWrapper.classList.remove('d-none');
+                readingsView.classList.add('d-none');
+                viewControls.classList.remove('d-none');
+                mainHeader.innerHTML = '<i class="bi bi-person-lines-fill"></i> كشف الحساب التفصيلي والإجمالي';
+            } else {
+                accountsWrapper.classList.add('d-none');
+                readingsView.classList.remove('d-none');
+                viewControls.classList.add('d-none');
+                mainHeader.innerHTML = '<i class="bi bi-person-lines-fill"></i> كشف قراءات العميل';
+            }
+        }
+        
+        function loadAccountStatement() {
+            const customerName = document.getElementById('customerSearch').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const accountType = document.getElementById('accountType').value;
+
+            if (customerName) {
+                alert(`جارٍ تحميل كشف من نوع: ${accountType === 'accounts' ? 'الحسابات' : 'القراءات'}\nللعميل: ${customerName}\nمن تاريخ: ${startDate} إلى تاريخ: ${endDate}`);
+                
+                if (accountType === 'accounts') {
+                    showDetailed(); 
+                }
+            } else {
+                alert("الرجاء اختيار العميل أولاً.");
+            }
+        }
+        
+        function showDetailed() {
+            document.getElementById('detailedView').classList.remove('d-none');
+            document.getElementById('summaryView').classList.add('d-none');
+            const btnDetailed = document.querySelector('.view-controls > button:nth-child(1)');
+            const btnSummary = document.querySelector('.view-controls > button:nth-child(2)');
+            btnDetailed.classList.remove('btn-outline-primary');
+            btnDetailed.classList.add('btn-primary');
+            btnSummary.classList.remove('btn-primary');
+            btnSummary.classList.add('btn-outline-primary');
+        }
+
+        function showSummary() {
+            document.getElementById('detailedView').classList.add('d-none');
+            document.getElementById('summaryView').classList.remove('d-none');
+            const btnDetailed = document.querySelector('.view-controls > button:nth-child(1)');
+            const btnSummary = document.querySelector('.view-controls > button:nth-child(2)');
+            btnDetailed.classList.remove('btn-primary');
+            btnDetailed.classList.add('btn-outline-primary');
+            btnSummary.classList.remove('btn-outline-primary');
+            btnSummary.classList.add('btn-primary');
+        }
+        
+        document.addEventListener('DOMContentLoaded', changeAccountType);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

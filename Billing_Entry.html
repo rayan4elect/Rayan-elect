@@ -1,0 +1,146 @@
+// دالة إنشاء وطباعة نموذج الفاتورة المنسق (أقصى تخفيض في الارتفاع والعرض)
+function printInvoice(invoiceNumber) {
+    const button = document.querySelector(`[data-invoice*="${invoiceNumber}"]`);
+    if (!button) {
+        alert("لم يتم العثور على بيانات الفاتورة للطباعة.");
+        return;
+    }
+    
+    let invoice;
+    try {
+        const invoiceDataString = button.getAttribute('data-invoice');
+        invoice = JSON.parse(invoiceDataString);
+    } catch (e) {
+        console.error("خطأ في تحليل بيانات JSON للفاتورة:", e);
+        alert("تعذر تحميل بيانات الفاتورة للطباعة. يرجى مراجعة الكونسول.");
+        return;
+    }
+
+    const slabHeaderContent = USE_SLABS ? `<th style="width: 15%;">الشريحة</th>` : '';
+
+    let detailsHtml = invoice.details.map(detail => {
+        let slabCell = USE_SLABS ? `<td>${detail.slab}</td>` : '';
+        return `
+            <tr>
+                ${slabCell}
+                <td>${detail.consumption}</td>
+                <td>${detail.price}</td>
+                <td>${detail.value}</td>
+            </tr>
+        `;
+    }).join('');
+
+    // محتوى HTML للفاتورة المنسقة
+    const printContent = `
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+            <title>فاتورة رقم ${invoice.invoiceNumber}</title>
+            <style>
+                /* تحديد حجم الورق A5 أفقي وتقليل الهامش لضمان صفحة واحدة */
+                @page { 
+                    size: A5 landscape; 
+                    margin: 3mm; /* تخفيض إضافي للهامش الخارجي */
+                }
+                body { 
+                    font-family: 'Arial', Tahoma, sans-serif; 
+                    font-size: 8pt; /* تخفيض حجم الخط العام لـ 8pt */
+                    margin: 0 auto; 
+                    padding: 0; 
+                    width: 185mm; /* تخفيض إضافي للعرض */
+                    height: 148mm; 
+                }
+                .invoice-container { width: 100%; margin: 0 auto; padding: 0; }
+                .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 4px; } /* تقليل سمك الحدود والهوامش */
+                .logo-placeholder { width: 70px; height: 30px; border: 1px dashed #ccc; text-align: center; line-height: 30px; font-size: 7pt; }
+                h5, h6 { margin: 2px 0; font-size: 9pt; } /* تقليل الهامش وحجم الخط */
+                
+                .print-table { border: 1px solid #000; width: 100%; border-collapse: collapse; margin-top: 2px; margin-bottom: 3px; } /* تقليل الهامش بين الجداول */
+                .print-table th, .print-table td { border: 1px solid #000; 
+                    padding: 1px; /* تخفيض حشوة الخلايا إلى 1px لتقليل الارتفاع */ 
+                    text-align: right; 
+                }
+                .print-table th { background-color: #f0f0f0; }
+                .summary-box td { font-weight: bold; }
+                .summary-total { background-color: #d4edda; color: #155724; font-weight: bolder; font-size: 10pt; } 
+                .red-text { color: red; }
+            </style>
+        </head>
+        <body>
+            <div class="invoice-container">
+                <div class="print-header">
+                    <div class="logo-placeholder">[مكان الشعار]</div>
+                    <div style="text-align: center; flex-grow: 1;">
+                        <h5 style="font-size: 11pt;">فاتورة استهلاك الكهرباء</h5>
+                        <p style="font-size: 7.5pt; margin: 0;">رقم الفاتورة: ${invoice.invoiceNumber}</p>
+                    </div>
+                </div>
+                
+                <table style="width: 100%; font-size: 8pt; margin-bottom: 4px;">
+                    <tr>
+                        <td style="width: 50%;"><strong>اسم العميل:</strong> ${invoice.customerName}</td>
+                        <td style="width: 50%;"><strong>تاريخ الإصدار:</strong> ${new Date().toLocaleDateString('ar-EG')}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                           <strong>فترة الفاتورة:</strong> ${new Date(invoice.readingDate).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long' })}
+                        </td>
+                    </tr>
+                </table>
+
+                <h6>بيانات العداد والاستهلاك</h6>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>القراءة السابقة (ك.و.س)</th>
+                            <th>القراءة الحالية (ك.و.س)</th>
+                            <th>الاستهلاك (ك.و.س)</th>
+                            <th>تاريخ القراءة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>${invoice.prevReading}</td>
+                            <td>${invoice.currentReading}</td>
+                            <td>${invoice.consumption}</td>
+                            <td>${invoice.readingDate}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h6>تفاصيل احتساب قيمة الاستهلاك</h6>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            ${slabHeaderContent}
+                            <th>الاستهلاك (ك.و.س)</th>
+                            <th>السعر (ريال/ك.و.س)</th>
+                            <th>المبلغ</th>
+                        </tr>
+                    </thead>
+                    <tbody>${detailsHtml}</tbody>
+                </table>
+
+                <h6>ملخص المبالغ</h6>
+                <table class="print-table summary-box">
+                    <tbody>
+                        <tr><td style="width: 60%;">إجمالي قيمة الاستهلاك</td><td style="text-align: left;">${invoice.consumptionValue}</td></tr>
+                        <tr><td>إجمالي الرسوم الثابتة</td><td style="text-align: left;">${invoice.fixedFees}</td></tr>
+                        <tr><td style="font-weight: bold;">صافي قيمة الفاتورة الجديدة</td><td style="text-align: left;">${invoice.invoiceTotal}</td></tr>
+                        <tr><td style="font-weight: bold;">المتأخرات السابقة</td><td style="text-align: left;" class="red-text">${invoice.arrears}</td></tr>
+                        <tr class="summary-total"><td>إجمالي المبلغ المطلوب للدفع</td><td style="text-align: left;">${invoice.grandTotal}</td></tr>
+                    </tbody>
+                </table>
+                
+                <p style="text-align: center; margin-top: 5px; font-size: 6.5pt;">يرجى الدفع قبل تاريخ الاستحقاق. شكراً لتعاونكم.</p>
+            </div>
+        </body>
+        </html>
+    `;
+    
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+}

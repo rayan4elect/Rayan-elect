@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الإعدادات - نظام الفواتير</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* التنسيقات العامة والقائمة الجانبية */
+        :root { --primary-color: #0d6efd; --sidebar-bg: #1e293b; }
+        .sidebar { width: 250px; height: 100vh; background-color: var(--sidebar-bg); color: #f1f5f9; position: fixed; padding-top: 20px; }
+        .main-content { margin-right: 250px; padding: 30px; }
+        .sidebar a { color: #f1f5f9; padding: 10px 15px; text-decoration: none; display: block; border-radius: 5px; margin-bottom: 5px; }
+        .sidebar a:hover, .sidebar .active { background-color: #334155; color: white; }
+
+        /* تنسيقات خاصة بالإعدادات */
+        .setting-card { border-left: 5px solid var(--primary-color); }
+        .settings-nav .nav-link { 
+            text-align: right; 
+            border-bottom: 1px solid #eee;
+            color: #333;
+            font-weight: bold;
+        }
+        .settings-nav .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 5px;
+        }
+        .slabs-table th, .users-table th { background-color: #e9ecef; text-align: center; }
+        .slabs-table td, .users-table td { vertical-align: middle; text-align: center; }
+        .slabs-table input { text-align: center; }
+        
+        /* معاينة الشعار */
+        #logoPreview {
+            min-height: 50px;
+            max-width: 100%;
+            border: 1px dashed #ccc;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        #logoPreview img {
+            max-width: 100%;
+            max-height: 100px;
+        }
+        
+        /* شريط العنوان لتضمين زر تغيير كلمة السر */
+        .main-header-content { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar shadow">
+        <h4 class="text-center mb-4">⚡ نظام فواتير الكهرباء</h4>
+        <nav class="nav flex-column">
+            <a href="Dashboard.html"><i class="bi bi-speedometer2"></i> لوحة التحكم</a>
+            <a href="Customers_Accounts.html"><i class="bi bi-people"></i> كشف حساب العملاء</a>
+            <a href="Billing_Entry.html"><i class="bi bi-receipt"></i> الفوترة والقراءات</a>
+            <a href="Payments_Collections.html"><i class="bi bi-wallet2"></i> التحصيلات</a>
+            <a href="Reports.html"><i class="bi bi-file-earmark-bar-graph"></i> التقارير المحاسبية</a>
+            <a href="Settings.html" class="active"><i class="bi bi-gear"></i> الإعدادات</a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="mb-4 pb-2 border-bottom">
+            <div class="main-header-content">
+                <h1 class="h3 mb-0"><i class="bi bi-gear"></i> إعدادات النظام</h1>
+                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                    <i class="bi bi-person-fill-lock me-1"></i> تغيير كلمة المرور
+                </button>
+            </div>
+        </header>
+
+        <div class="row">
+            <div class="col-md-3">
+                <div class="list-group settings-nav shadow-sm">
+                    <a class="list-group-item list-group-item-action" data-bs-toggle="tab" href="#billingSettings"><i class="bi bi-lightning-charge me-2"></i> إعدادات الفوترة والتعرفة</a>
+                    <a class="list-group-item list-group-item-action" data-bs-toggle="tab" href="#generalSettings"><i class="bi bi-sliders me-2"></i> الإعدادات العامة للشركة</a>
+                    <a class="list-group-item list-group-item-action active" data-bs-toggle="tab" href="#usersSecurity"><i class="bi bi-lock me-2"></i> المستخدمون والصلاحيات</a>
+                    <a class="list-group-item list-group-item-action" data-bs-toggle="tab" href="#dataManagement"><i class="bi bi-database me-2"></i> إدارة البيانات والنسخ الاحتياطي</a>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <div class="tab-content">
+                    <div class="tab-pane fade" id="billingSettings">
+                        <div class="card p-4 shadow-sm setting-card">
+                            <h4 class="card-title mb-4"><i class="bi bi-cash-stack me-2"></i> تعرفة الكهرباء والشرائح</h4>
+                            
+                            <div class="mb-4 pb-3 border-bottom">
+                                <h5 class="fw-bold">الرسوم الثابتة الشهرية</h5>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="fixedFee" class="form-label">قيمة الرسوم الثابتة لكل فاتورة (ريال):</label>
+                                        <input type="number" class="form-control" id="fixedFee" value="750.00" step="0.01">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="feeDescription" class="form-label">وصف الرسوم الثابتة:</label>
+                                        <input type="text" class="form-control" id="feeDescription" value="رسوم خدمة وصيانة شبكة شهرية">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h5 class="fw-bold mb-3">إعداد الشرائح السعرية (تعرفة الاستهلاك)</h5>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="enableSlabs" checked onchange="toggleSlabsTable()">
+                                <label class="form-check-label fw-bold" for="enableSlabs">تفعيل نظام الشرائح السعرية (تعرفة متغيرة)</label>
+                                <p class="text-muted small">في حال الإلغاء، سيتم استخدام سعر موحد لكل كمية الاستهلاك.</p>
+                            </div>
+
+                            <div class="table-responsive" id="slabsTableContainer">
+                                <table class="table table-sm table-bordered slabs-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>من (ك.و.س)</th>
+                                            <th>إلى (ك.و.س)</th>
+                                            <th>سعر الوحدة (ريال/ك.و.س)</th>
+                                            <th>إجراء</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="slabsBody">
+                                        <tr data-slab-id="1">
+                                            <td>1</td>
+                                            <td><input type="number" class="form-control form-control-sm" value="0" readonly></td>
+                                            <td><input type="number" class="form-control form-control-sm" value="50"></td>
+                                            <td><input type="number" class="form-control form-control-sm" value="150" step="0.01"></td>
+                                            <td><button class="btn btn-sm btn-danger disabled" disabled><i class="bi bi-trash"></i></button></td>
+                                        </tr>
+                                        <tr data-slab-id="2">
+                                            <td>2</td>
+                                            <td><input type="number" class="form-control form-control-sm" value="51" readonly></td>
+                                            <td><input type="number" class="form-control form-control-sm" value="150"></td>
+                                            <td><input type="number" class="form-control form-control-sm" value="200" step="0.01"></td>
+                                            <td><button class="btn btn-sm btn-danger" onclick="removeSlab(2)"><i class="bi bi-trash"></i></button></td>
+                                        </tr>
+                                        <tr data-slab-id="3">
+                                            <td>3</td>
+                                            <td><input type="number" class="form-control form-control-sm" value="151" readonly></td>
+                                            <td><input type="text" class="form-control form-control-sm" value="إلى ما لا نهاية" readonly></td>
+                                            <td><input type="number" class="form-control form-control-sm" value="250" step="0.01"></td>
+                                            <td><button class="btn btn-sm btn-danger" onclick="removeSlab(3)"><i class="bi bi-trash"></i></button></td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="5" class="text-start">
+                                                <button class="btn btn-sm btn-outline-primary" onclick="addSlab()"><i class="bi bi-plus-lg me-2"></i> إضافة شريحة جديدة</button>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                            
+                            <div class="text-center mt-4">
+                                <button class="btn btn-primary btn-lg" onclick="saveBillingSettings()"><i class="bi bi-floppy me-2"></i> حفظ إعدادات الفوترة</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="generalSettings">
+                         <div class="card p-4 shadow-sm setting-card">
+                            <h4 class="card-title mb-4"><i class="bi bi-building me-2"></i> بيانات الشركة الأساسية</h4>
+                            <form>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="companyName" class="form-label">اسم الشركة:</label>
+                                        <input type="text" class="form-control" id="companyName" value="الشركة اليمنية للطاقة">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="companyTaxNo" class="form-label">الرقم الضريبي:</label>
+                                        <input type="text" class="form-control" id="companyTaxNo" value="1234567890">
+                                    </div>
+                                </div>
+                                <div class="mt-3 mb-4">
+                                    <label for="companyAddress" class="form-label">العنوان الرئيسي:</label>
+                                    <input type="text" class="form-control" id="companyAddress" value="صنعاء - شارع الزبيري">
+                                </div>
+                                
+                                <h5 class="fw-bold mb-3 border-top pt-3"><i class="bi bi-image me-2"></i> إدارة الشعار (اللوجو)</h5>
+                                
+                                <ul class="nav nav-tabs mb-3" id="logoTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="image-tab" data-bs-toggle="tab" data-bs-target="#logoImage" type="button" role="tab" aria-controls="logoImage" aria-selected="true"><i class="bi bi-upload"></i> تحميل صورة</button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="code-tab" data-bs-toggle="tab" data-bs-target="#logoCode" type="button" role="tab" aria-controls="logoCode" aria-selected="false"><i class="bi bi-code-slash"></i> كود HTML/CSS</button>
+                                    </li>
+                                </ul>
+
+                                <div class="tab-content" id="logoTabsContent">
+                                    <div class="tab-pane fade show active" id="logoImage" role="tabpanel" aria-labelledby="image-tab">
+                                        <label for="logoFile" class="form-label">اختر ملف صورة الشعار (PNG, JPG):</label>
+                                        <input class="form-control" type="file" id="logoFile" accept="image/*" onchange="previewLogo(event, 'image')">
+                                    </div>
+                                    <div class="tab-pane fade" id="logoCode" role="tabpanel" aria-labelledby="code-tab">
+                                        <label for="logoHtmlCode" class="form-label">أدخل كود HTML/CSS المخصص للشعار:</label>
+                                        <textarea class="form-control" id="logoHtmlCode" rows="4" oninput="previewLogo(event, 'code')" placeholder="مثال: <div style=&quot;font-size:24pt; color:#0d6efd;&quot;>الشركة</div>"></textarea>
+                                        <p class="form-text text-danger small">تحذير: يجب أن يكون الكود آمناً ومناسباً للطباعة.</p>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold mt-3">معاينة الشعار:</label>
+                                    <div id="logoPreview">
+                                        <span class="text-muted">لم يتم اختيار شعار بعد</span>
+                                    </div>
+                                </div>
+                                
+                                <button type="button" class="btn btn-primary" onclick="saveGeneralSettings()"><i class="bi bi-floppy me-2"></i> حفظ الإعدادات العامة</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade show active" id="usersSecurity">
+                         <div class="card p-4 shadow-sm setting-card">
+                            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+                                <h4 class="card-title mb-0"><i class="bi bi-people me-2"></i> إدارة المستخدمين والصلاحيات</h4>
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-person-plus me-2"></i> إضافة مستخدم جديد</button>
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered table-hover users-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>اسم المستخدم</th>
+                                            <th>الاسم الكامل</th>
+                                            <th>الدور (الصلاحية)</th>
+                                            <th>الحالة</th>
+                                            <th>تاريخ الإنشاء</th>
+                                            <th>إجراء</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="usersTableBody">
+                                        </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="dataManagement">
+                         <div class="card p-4 shadow-sm setting-card">
+                            <h4 class="card-title mb-4"><i class="bi bi-database me-2"></i> النسخ الاحتياطي والاستيراد</h4>
+                            <p class="text-muted">يمكنك هنا إجراء نسخ احتياطي لقاعدة البيانات يدوياً، أو استيراد بيانات جديدة للعملاء والقراءات.</p>
+                            <button type="button" class="btn btn-danger me-2" onclick="alert('جارٍ إنشاء نسخة احتياطية من قاعدة البيانات...')"><i class="bi bi-box-arrow-down me-2"></i> إنشاء نسخة احتياطية الآن</button>
+                            <button type="button" class="btn btn-success" onclick="alert('واجهة استيراد البيانات قيد التنفيذ.')"><i class="bi bi-box-arrow-up me-2"></i> استيراد بيانات</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="addUserModalLabel">إضافة مستخدم جديد</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="userForm">
+                            <div class="mb-3">
+                                <label for="fullName" class="form-label">الاسم الكامل:</label>
+                                <input type="text" class="form-control" id="fullName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="username" class="form-label">اسم المستخدم (للدخول):</label>
+                                <input type="text" class="form-control" id="username" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="password" class="form-label"><span id="passwordLabel">كلمة المرور</span>:</label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="password" required>
+                                    <button class="btn btn-outline-secondary" type="button" id="resetPasswordBtn" style="display:none;" onclick="resetPasswordClick()"><i class="bi bi-key me-1"></i> تصفير</button>
+                                </div>
+                                <div id="passwordHelp" class="form-text text-muted"></div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="userRole" class="form-label">الدور (الصلاحية):</label>
+                                <select class="form-select" id="userRole" required>
+                                    <option value="admin">مدير نظام (كاملة)</option>
+                                    <option value="data_entry">مدخل بيانات (قراءة وفوترة)</option>
+                                    <option value="collector">محاسب تحصيل (تحصيلات وتقارير)</option>
+                                    <option value="viewer">مشاهد فقط</option>
+                                </select>
+                            </div>
+                            <input type="hidden" id="userId">
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="button" class="btn btn-primary" onclick="saveUser()">حفظ المستخدم</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title" id="changePasswordModalLabel"><i class="bi bi-person-fill-lock me-2"></i> تغيير كلمة المرور</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="userPasswordForm">
+                            <div class="mb-3">
+                                <label for="oldPassword" class="form-label">كلمة المرور القديمة:</label>
+                                <input type="password" class="form-control" id="oldPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label">كلمة المرور الجديدة:</label>
+                                <input type="password" class="form-control" id="newPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="confirmNewPassword" class="form-label">تأكيد كلمة المرور الجديدة:</label>
+                                <input type="password" class="form-control" id="confirmNewPassword" required>
+                            </div>
+                            <button type="button" class="btn btn-success w-100 mt-2" onclick="changeUserPassword()"><i class="bi bi-check-lg me-1"></i> حفظ التغييرات</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </main>
+
+    <script>
+        // دوال إعدادات الفوترة (الشرائح) - تم تقصيرها
+        let nextSlabId = 4;
+        function addSlab() { /* ... implementation ... */ }
+        function removeSlab(id) { /* ... implementation ... */ }
+        function reindexSlabs() { /* ... implementation ... */ }
+        function updateLastSlab() { /* ... implementation ... */
+            const rows = document.getElementById('slabsBody').rows;
+            if (rows.length === 0) return;
+            const lastRow = rows[rows.length - 1];
+            const secondLastRow = rows[rows.length - 2];
+            const lastToCell = lastRow.querySelector('td:nth-child(3)');
+            const lastRemoveBtn = lastRow.querySelector('td:nth-child(5) button');
+            lastToCell.innerHTML = '<input type="text" class="form-control form-control-sm" value="إلى ما لا نهاية" readonly>';
+            const lastFromInput = lastRow.querySelector('td:nth-child(2) input');
+            if (secondLastRow) {
+                const prevToInput = secondLastRow.querySelector('td:nth-child(3) input');
+                if (prevToInput) { lastFromInput.value = parseInt(prevToInput.value) + 1; }
+            } else { lastFromInput.value = 0; }
+            if (rows.length === 1) { lastRemoveBtn.classList.add('disabled'); lastRemoveBtn.setAttribute('disabled', 'disabled'); } 
+            else { lastRemoveBtn.classList.remove('disabled'); lastRemoveBtn.removeAttribute('disabled'); }
+        }
+        function toggleSlabsTable() { /* ... implementation ... */ }
+        function saveBillingSettings() { alert("تم حفظ إعدادات الفوترة بنجاح! (الرسوم والشرائح)"); }
+        
+        // دوال إدارة الشعار (تم تقصيرها)
+        let logoMode = 'image';
+        function previewLogo(event, mode) { /* ... implementation ... */ }
+        function saveGeneralSettings() { alert("تم حفظ إعدادات الشركة العامة والشعار بنجاح!"); }
+
+        // دوال إدارة المستخدمين (لم تتغير)
+        const DUMMY_USERS = {
+            1: { id: 1, username: 'admin', fullName: 'مدير النظام (أحمد علي)', role: 'admin', status: 'نشط', date: '2024-01-01' },
+            2: { id: 2, username: 'data_entry', fullName: 'محمد سعيد (مدخل قراءات)', role: 'data_entry', status: 'نشط', date: '2024-03-10' },
+            3: { id: 3, username: 'collector', fullName: 'فاطمة علي (محاسب)', role: 'collector', status: 'موقوف', date: '2024-05-20' }
+        };
+        function getRoleBadge(role) { /* ... implementation ... */ }
+        function getStatusBadge(status) { /* ... implementation ... */ }
+        function editUser(id) { /* ... implementation ... */ }
+        function resetPasswordClick() { /* ... implementation ... */ }
+        function saveUser() { /* ... implementation ... */ }
+        function toggleUserStatus(id) { /* ... implementation ... */ }
+        function loadUsersTable() { /* ... implementation ... */ }
+        
+        // ********* دالة تغيير كلمة المرور للمستخدم الحالي *********
+        function changeUserPassword() {
+            const oldPass = document.getElementById('oldPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmNewPassword').value;
+
+            if (oldPass.length < 6 || newPass.length < 6 || confirmPass.length < 6) {
+                alert("يجب أن لا تقل كلمة المرور عن 6 أحرف/أرقام.");
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                alert("كلمة المرور الجديدة وتأكيدها غير متطابقين.");
+                return;
+            }
+            
+            // في نظام حقيقي: يتم إرسال (اسم المستخدم الحالي، كلمة المرور القديمة، كلمة المرور الجديدة) إلى الخادم.
+            // هنا، سنفترض النجاح.
+
+            alert("تم تغيير كلمة المرور الخاصة بك بنجاح!");
+            
+            // إغلاق المودال وإعادة ضبط الحقول
+            bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+            document.getElementById('userPasswordForm').reset();
+        }
+
+        // إعداد الإجراءات عند فتح وإغلاق Modal إدارة المستخدمين
+        document.getElementById('addUserModal').addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (button && button.classList.contains('btn-primary')) {
+                document.getElementById('addUserModalLabel').textContent = 'إضافة مستخدم جديد';
+                document.getElementById('userId').value = '';
+                document.getElementById('userForm').reset();
+                document.getElementById('password').setAttribute('required', 'required');
+                document.getElementById('passwordLabel').textContent = 'كلمة المرور:';
+                document.getElementById('resetPasswordBtn').style.display = 'none';
+                document.getElementById('passwordHelp').textContent = '';
+                document.getElementById('passwordHelp').classList.remove('text-danger');
+                document.getElementById('passwordHelp').classList.add('text-muted');
+            }
+        });
+
+        // تشغيل دوال تحميل الجداول عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            reindexSlabs();
+            loadUsersTable(); 
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - نظام فواتير كهرباء الريان</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* التنسيقات العامة والقائمة الجانبية */
+        :root { --primary-color: #0d6efd; --sidebar-bg: #1e293b; }
+        .sidebar { width: 250px; height: 100vh; background-color: var(--sidebar-bg); color: #f1f5f9; position: fixed; padding-top: 20px; }
+        .main-content { margin-right: 250px; padding: 30px; }
+        .sidebar a { color: #f1f5f9; padding: 10px 15px; text-decoration: none; display: block; border-radius: 5px; margin-bottom: 5px; }
+        .sidebar a:hover, .sidebar .active { background-color: #334155; color: white; }
+
+        /* تنسيقات خاصة بالشعار في الشريط الجانبي */
+        .sidebar-logo {
+            max-width: 80%;
+            height: auto;
+            margin-bottom: 15px;
+            display: block; 
+            margin-left: auto;
+            margin-right: auto;
+        }
+        /* تنسيقات خاصة بالصفحة */
+        .card-icon { font-size: 2.5rem; color: var(--primary-color); }
+        .card-body { padding: 1.5rem; }
+        .card-title { font-weight: bold; }
+        .card-footer { background-color: #f8f9fa; border-top: 1px solid #eee; }
+        
+        /* شريط العنوان لتضمين زر تغيير كلمة السر */
+        .main-header-content { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        
+        /* شكل قائمة المهام السريعة */
+        .quick-link-card .card-body { 
+            transition: all 0.3s ease; 
+            cursor: pointer;
+            text-align: center;
+        }
+        .quick-link-card .card-body:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .quick-link-card .card-body:hover .card-icon {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar shadow">
+        <div class="text-center mb-4">
+            <img src="https://i.ibb.co/W1NRmKy/rayan-elect.png" alt="شعار كهرباء الريان" class="sidebar-logo" id="systemLogo">
+        </div>
+        
+        <nav class="nav flex-column">
+            <a href="Dashboard.html" class="active"><i class="bi bi-speedometer2"></i> لوحة التحكم</a>
+            <a href="Customers_Accounts.html"><i class="bi bi-person-plus"></i> إدارة العملاء</a>
+            <a href="account_statement.html"><i class="bi bi-people"></i> كشف حساب العملاء</a>
+            <a href="Billing_Entry.html"><i class="bi bi-receipt"></i> الفوترة والقراءات</a>
+            <a href="Payments_Collections.html"><i class="bi bi-wallet2"></i> التحصيلات</a>
+            <a href="Reports.html"><i class="bi bi-file-earmark-bar-graph"></i> التقارير المحاسبية</a>
+            <a href="Settings.html"><i class="bi bi-gear"></i> الإعدادات</a>
+        </nav>
+        <div class="p-3 text-center small opacity-75">
+            <p class="mb-1">المستخدم: أحمد علي</p>
+            <p class="mb-0">(مدير النظام)</p>
+        </div>
+    </aside>
+    <main class="main-content">
+        <header class="mb-4 pb-2 border-bottom">
+            <div class="main-header-content">
+                <h1 class="h3 mb-0"><i class="bi bi-speedometer2"></i> لوحة التحكم الرئيسية</h1>
+                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                    <i class="bi bi-person-fill-lock me-1"></i> تغيير كلمة المرور
+                </button>
+            </div>
+        </header>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="card shadow-sm border-danger border-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-secondary mb-2">إجمالي المستحق (ديون)</h6>
+                                <h3 class="text-danger fw-bold">12,500,000 ر.ي</h3>
+                            </div>
+                            <i class="bi bi-currency-dollar card-icon text-danger"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer small">
+                        <i class="bi bi-arrow-up-right-circle-fill text-success me-1"></i> زيادة 5% عن الشهر الماضي
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-success border-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-secondary mb-2">تحصيلات الشهر الحالي</h6>
+                                <h3 class="text-success fw-bold">8,900,000 ر.ي</h3>
+                            </div>
+                            <i class="bi bi-wallet2 card-icon text-success"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer small">
+                         <i class="bi bi-check-circle-fill text-primary me-1"></i> تغطية 75% من فواتير الشهر
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-primary border-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-secondary mb-2">إجمالي عدد العملاء</h6>
+                                <h3 class="text-primary fw-bold">1,450 عميل</h3>
+                            </div>
+                            <i class="bi bi-people card-icon"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer small">
+                         <i class="bi bi-person-plus-fill text-info me-1"></i> إضافة 5 عملاء جدد هذا الأسبوع
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-info border-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-secondary mb-2">إجمالي فواتير (الشهر الماضي)</h6>
+                                <h3 class="text-info fw-bold">11,800,000 ر.ي</h3>
+                            </div>
+                            <i class="bi bi-receipt card-icon text-info"></i>
+                        </div>
+                    </div>
+                    <div class="card-footer small">
+                        <i class="bi bi-calendar-check-fill text-warning me-1"></i> الفاتورة القادمة: 2025/11/01
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h4 class="mb-3 text-secondary"><i class="bi bi-list-check me-2"></i> مهام الوصول السريع</h4>
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <a href="Billing_Entry.html" class="text-decoration-none">
+                    <div class="card quick-link-card shadow-sm">
+                        <div class="card-body">
+                            <i class="bi bi-arrow-repeat display-6 mb-2"></i>
+                            <h5 class="card-title">إدخال القراءات الجديدة</h5>
+                            <p class="card-text small">تسجيل قراءات العدادات وبدء إصدار الفواتير.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="Payments_Collections.html" class="text-decoration-none">
+                    <div class="card quick-link-card shadow-sm">
+                        <div class="card-body">
+                            <i class="bi bi-cash display-6 mb-2"></i>
+                            <h5 class="card-title">تسجيل التحصيلات</h5>
+                            <p class="card-text small">إضافة دفعات العملاء النقدية والتحويلات.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            
+            <div class="col-md-3">
+                <a href="Customers_Accounts.html" class="text-decoration-none">
+                    <div class="card quick-link-card shadow-sm">
+                        <div class="card-body">
+                            <i class="bi bi-person-plus display-6 mb-2 text-success"></i>
+                            <h5 class="card-title text-success">إضافة عميل جديد</h5>
+                            <p class="card-text small">تسجيل عميل جديد وربطه بالعداد.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-3">
+                 <a href="account_statement.html" class="text-decoration-none">
+                    <div class="card quick-link-card shadow-sm">
+                        <div class="card-body">
+                            <i class="bi bi-file-earmark-person display-6 mb-2"></i>
+                            <h5 class="card-title">كشف حساب عميل</h5>
+                            <p class="card-text small">البحث وعرض كشف حساب لأي عميل.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> العملاء المتأخرون (أعلى 5 مبالغ)</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover small">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>اسم العميل</th>
+                                <th>رقم العداد</th>
+                                <th>المبلغ المستحق</th>
+                                <th>آخر دفع</th>
+                                <th>أقدم فاتورة مستحقة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>سعيد علي أحمد</td>
+                                <td>100055</td>
+                                <td class="text-danger fw-bold">750,000 ر.ي</td>
+                                <td>2024-08-15</td>
+                                <td>2024-06-01</td>
+                            </tr>
+                             <tr>
+                                <td>2</td>
+                                <td>مؤسسة الأمل للتجارة</td>
+                                <td>100101</td>
+                                <td class="text-danger fw-bold">620,000 ر.ي</td>
+                                <td>2024-09-01</td>
+                                <td>2024-07-01</td>
+                            </tr>
+                             <tr>
+                                <td>3</td>
+                                <td>فاطمة خالد</td>
+                                <td>100220</td>
+                                <td class="text-danger fw-bold">450,000 ر.ي</td>
+                                <td>2024-10-05</td>
+                                <td>2024-08-01</td>
+                            </tr>
+                            <tr>
+                                <td>4</td>
+                                <td>متجر النور</td>
+                                <td>100345</td>
+                                <td class="text-danger fw-bold">380,000 ر.ي</td>
+                                <td>2024-10-25</td>
+                                <td>2024-09-01</td>
+                            </tr>
+                            <tr>
+                                <td>5</td>
+                                <td>صالح حسين</td>
+                                <td>100010</td>
+                                <td class="text-danger fw-bold">300,000 ر.ي</td>
+                                <td>2024-10-10</td>
+                                <td>2024-07-01</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer text-center">
+                 <a href="account_statement.html" class="btn btn-sm btn-outline-primary"><i class="bi bi-search me-1"></i> عرض قائمة العملاء بالكامل</a>
+            </div>
+        </div>
+
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title" id="changePasswordModalLabel"><i class="bi bi-person-fill-lock me-2"></i> تغيير كلمة المرور</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="userPasswordForm">
+                            <div class="mb-3">
+                                <label for="oldPassword" class="form-label">كلمة المرور القديمة:</label>
+                                <input type="password" class="form-control" id="oldPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label">كلمة المرور الجديدة:</label>
+                                <input type="password" class="form-control" id="newPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="confirmNewPassword" class="form-label">تأكيد كلمة المرور الجديدة:</label>
+                                <input type="password" class="form-control" id="confirmNewPassword" required>
+                            </div>
+                            <button type="button" class="btn btn-success w-100 mt-2" onclick="changeUserPassword()"><i class="bi bi-check-lg me-1"></i> حفظ التغييرات</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // دالة تغيير كلمة المرور للمستخدم (مكررة في كل ملف)
+        function changeUserPassword() {
+            const oldPass = document.getElementById('oldPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmNewPassword').value;
+
+            if (oldPass.length < 6 || newPass.length < 6 || confirmPass.length < 6) {
+                alert("يجب أن لا تقل كلمة المرور عن 6 أحرف/أرقام.");
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                alert("كلمة المرور الجديدة وتأكيدها غير متطابقين.");
+                return;
+            }
+            
+            alert("تم تغيير كلمة المرور الخاصة بك بنجاح!");
+            
+            const changePasswordModalElement = document.getElementById('changePasswordModal');
+            if (changePasswordModalElement) {
+                const modalInstance = bootstrap.Modal.getInstance(changePasswordModalElement);
+                if (modalInstance) {
+                    modalInstance.hide();
+                }
+            }
+            document.getElementById('userPasswordForm').reset();
+        }
+        
+        // دالة وهمية لتسجيل الخروج (لإكمال التجربة)
+        function logout() {
+            if (confirm("هل أنت متأكد من تسجيل الخروج؟")) {
+                window.location.href = 'Login.html';
+            }
+        }
+        
+        // إضافة رابط تسجيل الخروج في القائمة الجانبية
+        document.querySelector('.sidebar nav').innerHTML += '<a href="#" onclick="logout()"><i class="bi bi-box-arrow-right"></i> تسجيل الخروج</a>';
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

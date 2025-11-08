@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التقارير المحاسبية - نظام الفواتير</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* التنسيقات العامة والقائمة الجانبية */
+        :root { --primary-color: #0d6efd; --sidebar-bg: #1e293b; }
+        .sidebar { width: 250px; height: 100vh; background-color: var(--sidebar-bg); color: #f1f5f9; position: fixed; padding-top: 20px; }
+        .main-content { margin-right: 250px; padding: 30px; }
+        .sidebar a { color: #f1f5f9; padding: 10px 15px; text-decoration: none; display: block; border-radius: 5px; margin-bottom: 5px; }
+        .sidebar a:hover, .sidebar .active { background-color: #334155; color: white; }
+
+        /* تنسيقات واجهة التقارير */
+        .report-filters { background-color: #f8f9fa; border-radius: 8px; padding: 20px; }
+        .report-table th, .report-table td { text-align: center; vertical-align: middle; }
+        .report-table th { background-color: #e9ecef; }
+        .total-row { font-weight: bold; background-color: #fff3cd; }
+        .header-section { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 15px; 
+            border-bottom: 1px solid #ddd; 
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar shadow">
+        <h4 class="text-center mb-4">⚡ نظام فواتير الكهرباء</h4>
+        <nav class="nav flex-column">
+            <a href="Dashboard.html"><i class="bi bi-speedometer2"></i> لوحة التحكم</a>
+            <a href="Customers_Accounts.html"><i class="bi bi-people"></i> كشف حساب العملاء</a>
+            <a href="Billing_Entry.html"><i class="bi bi-receipt"></i> الفوترة والقراءات</a>
+            <a href="Payments_Collections.html"><i class="bi bi-wallet2"></i> التحصيلات</a>
+            <a href="Reports.html" class="active"><i class="bi bi-file-earmark-bar-graph"></i> التقارير المحاسبية</a>
+            <a href="Settings.html"><i class="bi bi-gear"></i> الإعدادات</a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="mb-4 pb-2 border-bottom">
+            <h1 class="h3"><i class="bi bi-file-earmark-bar-graph"></i> التقارير المحاسبية</h1>
+        </header>
+
+        <div class="card p-4 shadow-sm mb-4">
+            <h5 class="card-title mb-3"><i class="bi bi-funnel"></i> فلاتر التقرير</h5>
+            <div class="row g-3 report-filters">
+                
+                <div class="col-md-4">
+                    <label for="reportType" class="form-label fw-bold">اختر نوع التقرير:</label>
+                    <select class="form-select" id="reportType" onchange="changeReportType()">
+                        <option value="revenue">تقرير إيرادات الفواتير</option>
+                        <option value="collections">تقرير التحصيلات اليومي</option>
+                        <option value="aged_receivables">تقرير أعمار الديون (كشف مديونية)</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="startDate" class="form-label fw-bold">من تاريخ:</label>
+                    <input type="date" class="form-control" id="startDate" value="2025-01-01">
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="endDate" class="form-label fw-bold">إلى تاريخ:</label>
+                    <input type="date" class="form-control" id="endDate" value="2025-12-31">
+                </div>
+                
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-success w-100" onclick="generateReport()"><i class="bi bi-search"></i> عرض التقرير</button>
+                </div>
+            </div>
+            
+            <div class="row g-3 mt-2" id="additionalFilters" style="display: none;">
+                <div class="col-md-4">
+                    <label for="customerCategory" class="form-label fw-bold">تصنيف العملاء:</label>
+                    <select class="form-select" id="customerCategory">
+                        <option value="all">كل العملاء</option>
+                        <option value="residential">منزلي</option>
+                        <option value="commercial">تجاري</option>
+                    </select>
+                </div>
+                </div>
+        </div>
+
+        <div class="card p-4 shadow-sm" id="reportResultSection" style="display: none;">
+            
+            <div class="header-section">
+                <h5 class="card-title mb-0" id="reportTitle"><i class="bi bi-list-columns-reverse"></i> تقرير إيرادات الفواتير</h5>
+                <div>
+                    <button class="btn btn-warning text-white me-2"><i class="bi bi-file-earmark-spreadsheet"></i> تصدير Excel</button>
+                    <button class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer"></i> طباعة</button>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-striped report-table">
+                    <thead>
+                        <tr id="reportHeader">
+                            <th>رقم الفاتورة</th>
+                            <th>تاريخ الإصدار</th>
+                            <th>العميل</th>
+                            <th>قيمة الاستهلاك</th>
+                            <th>الرسوم الثابتة</th>
+                            <th>صافي الفاتورة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportBody">
+                        </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="3" class="text-start">الإجمالي الكلي:</td>
+                            <td id="totalConsumption">0.00</td>
+                            <td id="totalFees">0.00</td>
+                            <td id="grandTotal">0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // بيانات وهمية للتقارير
+        const DUMMY_REVENUE_DATA = [
+            { inv: "INV-2025/001", date: "2025-01-15", customer: "أحمد سعيد (1001)", consumption: 10000.00, fees: 750.00, total: 10750.00 },
+            { inv: "INV-2025/002", date: "2025-01-15", customer: "علي العامري (1002)", consumption: 15000.00, fees: 750.00, total: 15750.00 },
+            { inv: "INV-2025/003", date: "2025-02-15", customer: "فاطمة الهاشمي (1003)", consumption: 8000.00, fees: 500.00, total: 8500.00 },
+            { inv: "INV-2025/004", date: "2025-02-15", customer: "محمد الكيال (1004)", consumption: 25000.00, fees: 1000.00, total: 26000.00 },
+        ];
+        
+        const DUMMY_COLLECTIONS_DATA = [
+            { rec: "REC-2025/1001", date: "2025-01-25", customer: "أحمد سعيد (1001)", method: "نقداً", amount: 10750.00 },
+            { rec: "REC-2025/1002", date: "2025-01-25", customer: "علي العامري (1002)", method: "تحويل بنكي", amount: 15750.00 },
+            { rec: "REC-2025/1003", date: "2025-02-28", customer: "فاطمة الهاشمي (1003)", method: "نقداً", amount: 8500.00 },
+        ];
+        
+        const DUMMY_AGED_RECEIVABLES_DATA = [
+            { customer: "أحمد سعيد (1001)", current: 1000.00, days30: 5000.00, days60: 2000.00, days90: 0.00, older: 0.00, total: 8000.00 },
+            { customer: "محمد الكيال (1004)", current: 500.00, days30: 0.00, days60: 0.00, days90: 0.00, older: 26000.00, total: 26500.00 },
+            { customer: "شركة النور (2001)", current: 15000.00, days30: 10000.00, days60: 5000.00, days90: 3000.00, older: 1000.00, total: 34000.00 },
+        ];
+
+        // 1. تغيير عنوان ورأس التقرير عند اختيار نوع مختلف
+        function changeReportType() {
+            const type = document.getElementById('reportType').value;
+            const reportTitle = document.getElementById('reportTitle');
+            const reportHeader = document.getElementById('reportHeader');
+            const additionalFilters = document.getElementById('additionalFilters');
+            
+            let title = '';
+            let headerHTML = '';
+
+            // إخفاء الفلاتر الإضافية افتراضياً
+            additionalFilters.style.display = 'none';
+
+            if (type === 'revenue') {
+                title = 'تقرير إيرادات الفواتير';
+                headerHTML = `
+                    <th>رقم الفاتورة</th>
+                    <th>تاريخ الإصدار</th>
+                    <th>العميل</th>
+                    <th>قيمة الاستهلاك</th>
+                    <th>الرسوم الثابتة</th>
+                    <th>صافي الفاتورة</th>
+                `;
+            } else if (type === 'collections') {
+                title = 'تقرير التحصيلات اليومي';
+                headerHTML = `
+                    <th>رقم سند القبض</th>
+                    <th>تاريخ القبض</th>
+                    <th>العميل</th>
+                    <th>طريقة الدفع</th>
+                    <th>المبلغ المحصل</th>
+                `;
+            } else if (type === 'aged_receivables') {
+                title = 'تقرير أعمار الديون (كشف مديونية)';
+                headerHTML = `
+                    <th>العميل</th>
+                    <th>غير مستحق</th>
+                    <th>1 - 30 يوماً</th>
+                    <th>31 - 60 يوماً</th>
+                    <th>61 - 90 يوماً</th>
+                    <th>أقدم من 90 يوماً</th>
+                    <th>إجمالي الرصيد</th>
+                `;
+                // إظهار فلاتر العملاء للتقارير المالية المعقدة
+                additionalFilters.style.display = 'flex';
+            }
+            
+            reportTitle.innerHTML = `<i class="bi bi-list-columns-reverse"></i> ${title}`;
+            reportHeader.innerHTML = headerHTML;
+        }
+
+        // 2. توليد وعرض بيانات التقرير
+        function generateReport() {
+            const reportType = document.getElementById('reportType').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const reportBody = document.getElementById('reportBody');
+            const resultSection = document.getElementById('reportResultSection');
+            
+            // إعادة ضبط الجدول
+            reportBody.innerHTML = '';
+            resultSection.style.display = 'block';
+
+            let data;
+            let totalConsumption = 0;
+            let totalFees = 0;
+            let grandTotal = 0;
+
+            if (reportType === 'revenue') {
+                data = DUMMY_REVENUE_DATA;
+                data.forEach(item => {
+                    reportBody.innerHTML += `
+                        <tr>
+                            <td>${item.inv}</td>
+                            <td>${item.date}</td>
+                            <td class="text-start">${item.customer}</td>
+                            <td>${item.consumption.toFixed(2)}</td>
+                            <td>${item.fees.toFixed(2)}</td>
+                            <td>${item.total.toFixed(2)}</td>
+                        </tr>
+                    `;
+                    totalConsumption += item.consumption;
+                    totalFees += item.fees;
+                    grandTotal += item.total;
+                });
+                
+                document.getElementById('totalConsumption').textContent = totalConsumption.toFixed(2);
+                document.getElementById('totalFees').textContent = totalFees.toFixed(2);
+                document.getElementById('grandTotal').textContent = grandTotal.toFixed(2);
+                
+                // إخفاء الأعمدة غير المستخدمة في تذييل تقرير الإيرادات
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(4)').style.display = '';
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(5)').style.display = '';
+
+
+            } else if (reportType === 'collections') {
+                data = DUMMY_COLLECTIONS_DATA;
+                data.forEach(item => {
+                    reportBody.innerHTML += `
+                        <tr>
+                            <td>${item.rec}</td>
+                            <td>${item.date}</td>
+                            <td class="text-start">${item.customer}</td>
+                            <td>${item.method}</td>
+                            <td>${item.amount.toFixed(2)}</td>
+                        </tr>
+                    `;
+                    grandTotal += item.amount;
+                });
+                
+                // تحديث تذييل تقرير التحصيلات
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(4)').style.display = 'none';
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(5)').style.display = 'none';
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(3)').textContent = 'إجمالي المبلغ المحصل:';
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(4)').textContent = grandTotal.toFixed(2);
+                document.querySelector('#reportResultSection tfoot .total-row td:nth-child(4)').setAttribute('colspan', '2');
+
+
+            } else if (reportType === 'aged_receivables') {
+                data = DUMMY_AGED_RECEIVABLES_DATA;
+                let totalCurrent = 0, total30 = 0, total60 = 0, total90 = 0, totalOlder = 0;
+
+                data.forEach(item => {
+                    reportBody.innerHTML += `
+                        <tr>
+                            <td class="text-start">${item.customer}</td>
+                            <td>${item.current.toFixed(2)}</td>
+                            <td>${item.days30.toFixed(2)}</td>
+                            <td>${item.days60.toFixed(2)}</td>
+                            <td>${item.days90.toFixed(2)}</td>
+                            <td>${item.older.toFixed(2)}</td>
+                            <td class="fw-bold text-danger">${item.total.toFixed(2)}</td>
+                        </tr>
+                    `;
+                    totalCurrent += item.current;
+                    total30 += item.days30;
+                    total60 += item.days60;
+                    total90 += item.days90;
+                    totalOlder += item.older;
+                    grandTotal += item.total;
+                });
+                
+                // تحديث تذييل تقرير أعمار الديون (صفوف إضافية للتحليل)
+                 document.querySelector('#reportResultSection tfoot .total-row').innerHTML = `
+                    <td class="text-start">الإجمالي الكلي:</td>
+                    <td>${totalCurrent.toFixed(2)}</td>
+                    <td>${total30.toFixed(2)}</td>
+                    <td>${total60.toFixed(2)}</td>
+                    <td>${total90.toFixed(2)}</td>
+                    <td>${totalOlder.toFixed(2)}</td>
+                    <td class="fw-bolder text-danger">${grandTotal.toFixed(2)}</td>
+                 `;
+            }
+            
+            // إظهار التقرير بعد ملء البيانات
+            resultSection.style.display = 'block';
+        }
+
+        // إعداد التاريخ الافتراضي عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('endDate').value = today;
+            // تهيئة رأس التقرير الافتراضي
+            changeReportType(); 
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
